@@ -1,30 +1,45 @@
 # nlpm (fork by shengdabai)
 
-This is a fork of [xiaolai/nlpm](https://github.com/xiaolai/nlpm) (ISC license, copyright Xiaolai Li — see `LICENSE`). Everything below the fork notes is upstream nlpm; the fork adds one capability:
+This is a fork of [xiaolai/nlpm](https://github.com/xiaolai/nlpm) (ISC license, copyright Xiaolai Li — see [LICENSE](LICENSE)). This fork adds [`/nlpm:advise`](commands/advise.md) for reviewing an AI-built product and proposing prioritized requirements with acceptance criteria and verification steps. P01–P36 are the product advisory rules. The upstream NL artifact score is separate and is not a score for the product or its production readiness.
 
-**`/nlpm:advise [path] [--save]`** — point it at a product built with AI (Claude Code, Codex, anything) and get a short, evidence-backed list of **requirements** (P0–P3) with acceptance criteria and a verification layer. Rules P01–P36 cover readiness gates, security, reliability, front-end, repository hygiene, release, selling and content rights. It reads and reports; it changes nothing.
+## Try the fork
 
-Install from this fork:
+Install this fork in Claude Code, then run the slash command from Claude Code, not your shell. Use a disposable or authorized target for a first run.
 
 ```bash
 claude plugin marketplace add shengdabai/nlpm
 claude plugin install nlpm@shengdabai --scope user
-/nlpm:advise ~/path/to/your-product --save
 ```
+
+```text
+/nlpm:advise path/to/your-product
+```
+
+The advisor uses the configured Claude model and reads source excerpts and any state you choose to supply. Only point it at material you can share with that service. It does not run the product, tests, or a deployment. Hosting, database, billing, and similar runtime findings need separate verification.
 
 | Flag | Use |
 |---|---|
-| `--save` | Save the report. If the in-repo path is not gitignored, it goes to `~/.claude/nlpm-advise/<repo>/`, because a report lists weaknesses |
-| `--out DIR` | Save the report to a directory you choose |
-| `--state-dir DIR` | Point at gitignored project state when the target is a clean clone |
-| `--model haiku\|sonnet\|opus` | Pick the model. A real run on Opus took 13–15 minutes and about 260,000–290,000 tokens, so use cheaper models for routine runs |
-| `--no-score` | Skip scoring the repo's NL artifacts |
+| `--save` | Write the report. On a Git target it uses the target report directory only if ignored by Git, otherwise it saves under `~/.claude/nlpm-advise/<repo>/`. An existing project usage log may also be appended. |
+| `--out DIR` | Write the report in a directory you choose. It implies `--save`. |
+| `--state-dir DIR` | Include local project state from the specified directory, for example when reviewing a clean clone. |
+| `--model haiku\|sonnet\|opus` | Select the advisor model. Model availability, runtime and usage are not fixed by this repository. |
+| `--no-score` | Skip scoring the repo's NL artifacts. |
+| `--lang en` | Request an English report. A flag takes precedence over project configuration. |
 
-**Evidence is machine-checked.** Every report ends with a JSON block of findings. `bin/nlpm-advise-verify REPORT --target REPO` confirms each cited file, line and quote exists, with no model involved. A finding that fails moves to "待确认" instead of being presented as fact; one with no file, line or quote to check is marked as not machine-checked. This is what makes cheaper models usable.
+Reports may contain excerpts and weaknesses. Don't publish a saved report without checking its contents.
 
-**What it does not do.** It reads code only: it does not run the product, its tests or anything in production, so findings that depend on a live database or a hosting dashboard are marked unverified. It is a requirements list, not a security audit.
+## Check citations without a model
 
-Upstream's other `/nlpm:*` commands, the 50 Rules, the scoring rubric and `bin/nlpm-check` are unchanged. The auditor GitHub Actions that audit third-party repositories are disabled on this fork. To pull upstream changes: `git fetch upstream && git merge upstream/main`.
+From the fork checkout, use Python 3.11 or later. This does not install the plugin or start the advisor.
+
+```bash
+python3 bin/nlpm-advise-verify --help
+python3 bin/nlpm-advise-verify report.md --target path/to/local-checkout
+```
+
+The [verifier](bin/nlpm-advise-verify) checks specific paths, line numbers and quotations against the checkout. Failed citations need correction. Entries without checkable evidence remain unverified. A verified citation does not prove the finding's interpretation, severity or runtime impact. This is a requirements report, not a security audit.
+
+The upstream README follows for the other plugin commands and the original project references. The fork installation above is the route for its adviser. Offline verification does not run the upstream auditor workflows.
 
 ---
 
